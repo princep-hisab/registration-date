@@ -1,0 +1,67 @@
+Requirement
+Problem Statement
+When a user creates or edits a Contact by entering a GSTIN, the system already fetches and auto-fills PAN, Name, Billing Address, and Shipping Address on both the "New Contact" and "Edit Contact" forms.
+The GST Registration Date (the date on which the Contact's GSTIN was originally registered with the tax authority) is not fetched, not shown, and not stored anywhere against the Contact record.
+Solution 
+
+Add Registration Date as a permanent field on the Contact record, fetched from the same GSTIN lookup that already populates PAN, Name, and Address — on New Contact at creation, and on Edit Contact whenever the GSTIN is entered or changed. The field is shown on both forms, is manually editable at any time, and is available (initially blank) on Edit Contact for every Contact that existed before this feature shipped.
+Scope
+New 	Contact form — Registration Date is fetched and populated alongside PAN, Name, and Address when a valid GSTIN is entered.
+Edit Contact 	form — Registration Date is fetched the same way whenever the GSTIN is entered for the first time or changed to a different value.
+Contacts with no GSTIN — Registration Date stays blank and is manually editable, matching how the product already treats PAN/Name/Address 	when there's no GSTIN to look up.
+Contacts that existed before this feature — Registration Date is blank by default and becomes fetchable/editable the next time the Contact is opened in Edit Contact.
+Entity Model
+One new field is introduced on the Contact entity. No new entity or table is required — it is stored alongside the existing PAN, Name, and Address fields already written by the same lookup.
+Field
+Type
+Source
+Editable
+Registration Date
+Date
+GSTIN lookup response 
+Yes — editable at any time, whether auto-fetched or entered manually
+
+	 	
+	 	
+System Rules
+5.1 Fetch on GSTIN entry — New Contact
+Governing rule: When a valid GSTIN is entered on the New Contact form, the existing lookup is extended to also retrieve Registration Date in the same call already used for PAN, Name, and Address — not a separate request.
+5.2 Fetch on GSTIN entry or change — Edit Contact
+Governing rule: When a valid GSTIN is entered for the first time, or changed to a different value, on the Edit Contact form, the same lookup runs and Registration Date is fetched automatically — the user never has to enter it by hand in this case.
+5.3 Permanent, always-editable field
+Governing rule: Registration Date is a permanent field on the Contact record, not a value fetched once and forgotten. It is present on both forms at all times, and remains manually editable regardless of whether its current value was auto-fetched or typed in.
+5.4 No GSTIN on the Contact
+Governing rule: If a Contact is created or already exists without a GSTIN, Registration Date stays blank and is available for manual entry — identical to how PAN, Name, and Address already behave with no GSTIN present.
+5.5 Existing Contacts (pre-feature)
+Governing rule: Contacts created before this feature shipped show a blank Registration Date. The field becomes available the next time that Contact is opened in Edit Contact, whether the user fills it manually or triggers a fetch by re-entering the same or a new GSTIN.
+5.6 Manually-entered value vs. a later GSTIN fetch
+A Contact can reach a state where Registration Date was entered by hand, and only afterward does its GSTIN get entered or changed — for example, a Contact onboarded manually before a GSTIN was available.	 	
+Scenarios
+Scenario 1: Valid GSTIN entered while creating a new Contact
+Given a user is creating a New Contact,
+When a valid GSTIN is entered,
+Then PAN, Name, Address, and Registration Date are all auto-fetched and populated.
+Scenario 2: Valid GSTIN entered while editing an existing Contact
+Given a user is editing an existing Contact,
+When a valid GSTIN is entered or changed,
+Then Registration Date is auto-fetched and filled in automatically.
+Scenario 3: Contact created without a GSTIN
+Given a user creates a Contact without entering a GSTIN,
+Then no Registration Date is fetched,
+And the Registration Date field remains blank and editable.
+Scenario 4: Adding Registration Date to an existing Contact (created before this feature)
+Given a Contact was created before this feature existed and has no Registration Date,
+When the user opens Edit Contact,
+Then the Registration Date field is available,
+And the user can manually enter a value.
+Scenario 5: Invalid GSTIN entered
+Given a user enters a malformed GSTIN on either New Contact or Edit Contact,
+When the form validates the GSTIN,
+Then the GSTIN field shows the existing “Invalid GSTIN format” inline error,
+And no fields are fetched — Registration Date is left exactly as it was before the invalid entry, not cleared.
+Scenario 6: Manually-entered Registration Date, GSTIN added afterward
+Given a Contact has a manually-entered Registration Date and no GSTIN,
+When the user later enters a valid GSTIN for that Contact,
+Then the resulting Registration Date value follows Rule 5.6 — not yet defined; this scenario is a placeholder pending that decision.
+
+
